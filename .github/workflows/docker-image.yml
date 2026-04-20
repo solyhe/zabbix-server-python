@@ -1,10 +1,10 @@
-name: Build Zabbix Server with Python
+name: Build Zabbix Server with Python (Release Auto-Tag)
 
+# 只有创建 GitHub Release 时才自动构建（手动也能触发）
 on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+  release:
+    types: [published]
+  workflow_dispatch:    # 允许手动触发
 
 jobs:
   build:
@@ -12,11 +12,12 @@ jobs:
 
     permissions:
       contents: read
-      packages: write   # 必须
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
 
+      # 登录 GHCR
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
@@ -24,9 +25,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      # 自动提取 Release 版本号（例如 v1.0 → 1.0）
+      - name: Generate Docker tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/zabbix-server-pgsql-python
+          tags: |
+            type=semver,pattern={{version}}    # 输出 1.0.0
+            type=raw,value=latest             # 永远带上 latest
+
+      # 构建并推送（自动带 版本号 + latest）
+      - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/zabbix-server-pgsql-python:latest
+          tags: ${{ steps.meta.outputs.tags }}
