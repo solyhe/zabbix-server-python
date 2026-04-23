@@ -4,7 +4,7 @@
 FROM python:3.10-alpine AS python310
 
 # 第二阶段：使用 Alpine 版 Zabbix
-FROM zabbix/zabbix-server-pgsql:alpine7.4.9
+FROM zabbix/zabbix-server-pgsql:alpine-7.4.9
 
 USER root
 
